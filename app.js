@@ -434,33 +434,30 @@ $('pBooks').innerHTML = [0, 1, 2, 3].map(i => `<section class="prow"><b>Book ${i
 <div class="hits" id="ph${i}"></div>
 <span class="g2"><label>Title<input type="text" id="pt${i}" autocomplete="off"></label><label>Author<input type="text" id="pa${i}" autocomplete="off"></label></span>
 <div class="gd" id="pi${i}"></div></section>`).join('');
-const grRe = /^https:\/\/(?:www\.|m\.)?goodreads\.com\/(?:en\/)?book\/show\/\d+(?:[.-]([\w.%-]+))?/i;
+const grRe = /^(?:https?:\/\/)?(?:www\.|m\.)?goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/(\d+)(?:[.-]([\w.%-]+))?/i;
 const clean = h => { const t = new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent.replace(/\s+/g, ' ').trim(); return t.length > 420 ? t.slice(0, t.lastIndexOf(' ', 410)) + '…' : t; };
 const httpsify = u => u ? String(u).replace(/^http:/, 'https:') : '';
 const lookups = {};
+const olCover = id => id ? `https://covers.openlibrary.org/b/id/${id}-M.jpg` : '';
+async function olSearch(term) {
+  const j = await fetch('https://openlibrary.org/search.json?limit=5&fields=key,title,author_name,ratings_average,ratings_count,cover_i&q=' + encodeURIComponent(term)).then(r => r.json());
+  return (j.docs || []).map(d => ({ title: d.title, author: (d.author_name || []).join(', '), description: '', rating: d.ratings_average ? Math.round(d.ratings_average * 100) / 100 : null, ratings_count: d.ratings_count || null, rating_source: d.ratings_average ? 'Open Library' : null, cover_url: olCover(d.cover_i), olKey: d.key }));
+}
 async function search(q) {
-  const g = grRe.exec(q); let term = q.trim();
-  if (g) term = g[1] ? decodeURIComponent(g[1]).replace(/[._-]+/g, ' ') : '';
-  if (!term || /^https?:/i.test(term)) throw new Error('Paste a Goodreads book link or type a title.');
-  const [gb, ol] = await Promise.allSettled([
-    fetch('https://www.googleapis.com/books/v1/volumes?maxResults=5&printType=books&q=' + encodeURIComponent(term)).then(r => r.json()),
-    fetch('https://openlibrary.org/search.json?limit=5&fields=key,title,author_name,ratings_average,ratings_count,cover_i&q=' + encodeURIComponent(term)).then(r => r.json()),
-  ]);
-  const olDocs = ol.status === 'fulfilled' ? ol.value.docs || [] : [];
-  const out = [];
-  if (gb.status === 'fulfilled') for (const it of gb.value.items || []) {
-    const v = it.volumeInfo || {};
-    out.push({ title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), author: (v.authors || []).join(', '), description: clean(v.description), rating: v.averageRating ?? null, ratings_count: v.ratingsCount ?? null, rating_source: v.averageRating != null ? 'Google Books' : null, cover_url: httpsify(v.imageLinks?.thumbnail) });
+  q = q.trim();
+  if (/gr\.page\.link|goo\.gl/i.test(q)) throw new Error("Short share links don't work. Open it in your browser, then copy the full goodreads.com link, or type the title.");
+  const g = grRe.exec(q);
+  if (g) {
+    try {
+      const { data, error } = await sb.functions.invoke('goodreads', { body: { url: q } });
+      if (!error && data?.title) return [{ ...data, cover_url: httpsify(data.cover_url) }];
+    } catch { }
+    if (g[2]) return olSearch(decodeURIComponent(g[2]).replace(/[._-]+/g, ' '));
+    throw new Error("Couldn't read that Goodreads link. Type the title instead.");
   }
-  // Fill missing ratings and covers from Open Library, or use it alone.
-  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  for (const o of out) {
-    const hit = olDocs.find(d => norm(d.title) && norm(o.title).startsWith(norm(d.title)));
-    if (hit && o.rating == null && hit.ratings_average) { o.rating = Math.round(hit.ratings_average * 100) / 100; o.ratings_count = hit.ratings_count || null; o.rating_source = 'Open Library'; }
-    if (hit && !o.cover_url && hit.cover_i) o.cover_url = `https://covers.openlibrary.org/b/id/${hit.cover_i}-M.jpg`;
-  }
-  if (!out.length) for (const d of olDocs) out.push({ title: d.title, author: (d.author_name || []).join(', '), description: '', rating: d.ratings_average ? Math.round(d.ratings_average * 100) / 100 : null, ratings_count: d.ratings_count || null, rating_source: d.ratings_average ? 'Open Library' : null, cover_url: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '', olKey: d.key });
-  return out.slice(0, 5);
+  if (/^https?:/i.test(q) || /\.com\//i.test(q)) throw new Error('Paste a Goodreads book link or type a title.');
+  if (!q) throw new Error('Paste a Goodreads book link or type a title.');
+  return olSearch(q);
 }
 function renderGd(i) {
   const m = pMeta[i], g = $('pi' + i); g.textContent = '';
@@ -477,7 +474,8 @@ $('pBooks').addEventListener('click', async e => {
     const q = $('pq' + fi).value, box = $('ph' + fi), btn = e.target.closest('button');
     btn.disabled = true; box.innerHTML = '<span>Searching…</span>';
     try {
-      const res = await search(q); lookups[fi] = { res, link: grRe.test(q.trim()) ? q.trim().slice(0, 400) : null };
+      const res = await search(q); const gm = grRe.exec(q.trim()); lookups[fi] = { res, link: res[0]?.link || (gm ? `https://www.goodreads.com/book/show/${gm[1]}` : null) };
+      if (res.length === 1 && res[0].link) { pMeta[fi] = { ...res[0] }; $('pt' + fi).value = res[0].title.slice(0, 200); $('pa' + fi).value = (res[0].author || '').slice(0, 200); box.innerHTML = ''; renderGd(fi); btn.disabled = false; return; }
       box.innerHTML = res.length ? res.map((r, j) => `<button type="button" data-pick="${fi}:${j}">${safeUrl(r.cover_url) ? `<img src="${esc(r.cover_url)}" alt="">` : ''}<span><b>${esc(r.title)}</b><br><small>${esc(r.author)}</small></span></button>`).join('') : '<span>No matches. Try the title and author, or type them in below.</span>';
     } catch (err) { box.textContent = err.message || "Couldn't search right now. Type the title and author below."; }
     btn.disabled = false;
@@ -524,7 +522,7 @@ $('startVote').addEventListener('click', async () => {
     const title = $('pt' + i).value.trim(); if (!title) return null;
     const m = pMeta[i].title === title ? pMeta[i] : {};
     const q = $('pq' + i).value.trim();
-    return { title, author: $('pa' + i).value.trim(), description: m.description || '', rating: m.rating ?? '', ratings_count: m.ratings_count ?? '', rating_source: m.rating_source || '', link: grRe.test(q) ? q : (m.link || ''), cover_url: safeUrl(m.cover_url) };
+    return { title, author: $('pa' + i).value.trim(), description: m.description || '', rating: m.rating ?? '', ratings_count: m.ratings_count ?? '', rating_source: m.rating_source || '', link: m.link || (grRe.exec(q) ? `https://www.goodreads.com/book/show/${grRe.exec(q)[1]}` : ''), cover_url: safeUrl(m.cover_url) };
   }).filter(Boolean);
   if (books.length < 2) return say('pollMsg', 'Add at least 2 books.', 1);
   if (!pollDays.length) return say('pollMsg', 'Pick at least 1 date on the calendar.', 1);
