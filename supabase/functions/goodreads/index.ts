@@ -13,14 +13,14 @@ Deno.serve(async (req) => {
     const { url } = await req.json();
     const m = /goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/(\d+)/i.exec(String(url || ""));
     if (!m) return json({ error: "That isn't a Goodreads book link." }, 400);
-    const link = `https://www.goodreads.com/book/show/${m[1]}`;
+    const link = "https://www.goodreads.com/book/show/" + m[1];
     const r = await fetch(link, { headers: { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9" } });
     const html = await r.text();
     const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
       .map((x) => { try { return JSON.parse(x[1]); } catch { return null; } })
       .find((o) => o && o["@type"] === "Book");
     const meta = (p: string) => {
-      const mm = new RegExp(`<meta[^>]+(?:property|name)="${p}"[^>]+content="([^"]*)"`, "i").exec(html);
+      const mm = new RegExp('<meta[^>]+(?:property|name)="' + p + '"[^>]+content="([^"]*)"', "i").exec(html);
       return mm ? decode(mm[1]) : "";
     };
     const title = decode(ld?.name || meta("og:title"));
