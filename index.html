@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Book club</title>
+<meta name="description" content="Vote on the next book, then drop a sealed voice or video take before we meet.">
+<meta name="theme-color" content="#12002e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Book club">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;1,900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <button type="button" class="kick clubbtn" id="kick">Book club</button>
+   <h1 id="bTitle">Book club</h1>
+   <div class="by" id="bAuthor"></div>
+   <p class="desc" id="bDesc"></p>
+   <div class="meet" id="meet"></div>
+  </div>
+  <div class="sticker holo" aria-hidden="true"><img id="cover" alt="" class="hide"><b id="stk">book<br>club ✶</b></div>
+ </div>
+ <svg class="spark" viewBox="0 0 24 24" width="24" style="top:18px;right:40%" aria-hidden="true"><path fill="currentColor" d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+ <svg class="spark" viewBox="0 0 24 24" width="14" style="bottom:22px;right:24px;color:#b8a6ff" aria-hidden="true"><path fill="currentColor" d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+</header>
+
+<main class="wrap">
+ <div id="status" class="msg" role="status"></div>
+
+ <!-- invite link landing -->
+ <section id="join" class="card hide">
+  <p class="kicker">You're invited</p>
+  <h2 id="joinName">Join the club</h2>
+  <p class="sub" id="joinSub"></p>
+  <button class="go" id="joinGo" type="button">Ask to join</button>
+  <div class="msg" id="joinMsg" role="status"></div>
+ </section>
+
+ <!-- sign in / sign up -->
+ <section id="auth" class="card hide">
+  <div class="tabs" id="authTabs">
+   <button type="button" data-a="in" aria-pressed="true">Sign in</button>
+   <button type="button" data-a="up" aria-pressed="false">Create account</button>
+  </div>
+  <form id="authForm" novalidate>
+   <label class="fld hide" id="nameFld">Name you go by<input type="text" id="aName" autocomplete="name"></label>
+   <label class="fld">Email<input type="email" id="aEmail" autocomplete="email" inputmode="email"></label>
+   <label class="fld">Password<input type="password" id="aPass" autocomplete="current-password" minlength="6"></label>
+   <button class="go" id="aGo" type="submit">Sign in</button>
+   <button class="link" id="aForgot" type="button">Forgot password?</button>
+  </form>
+  <div class="msg" id="aMsg" role="status"></div>
+ </section>
+
+ <!-- my clubs -->
+ <section id="clubs" class="card hide">
+  <h2>Your book clubs</h2>
+  <div class="clublist" id="clubList"></div>
+  <div class="lab">Start a new club</div>
+  <div class="gl"><input type="text" id="newClub" placeholder="Club name" aria-label="New club name" maxlength="80" autocomplete="off"><button type="button" class="btnB" id="newClubGo">Create</button></div>
+  <p class="sub tight">You'll be its admin and get an invite link to share.</p>
+  <div class="msg" id="clubMsg" role="status"></div>
+ </section>
+
+ <!-- set a new password after a reset link -->
+ <section id="reset" class="card hide">
+  <h2>Choose a new password</h2>
+  <label class="fld">New password<input type="password" id="rPass" autocomplete="new-password" minlength="6"></label>
+  <button class="go" id="rGo" type="button">Save password</button>
+  <div class="msg" id="rMsg" role="status"></div>
+ </section>
+
+ <!-- waiting for approval -->
+ <section id="pending" class="card hide">
+  <h2 id="pendingH">You're on the list</h2>
+  <p class="sub" id="pendingText">An admin needs to approve your account. Check back soon; this page refreshes by itself.</p>
+ </section>
+
+ <!-- vote -->
+ <section id="vote" class="card hide">
+  <h2>Vote for our next book</h2>
+  <p class="sub">Pick one book and every date you can make. You can change your vote until the host ends voting.</p>
+  <div class="lab">Books</div>
+  <div class="opts" id="vBooks"></div>
+  <div class="lab">Dates you can make</div>
+  <div class="opts" id="vDates"></div>
+  <button class="go" id="vSend" type="button">Save my vote</button>
+  <div class="msg" id="vMsg" role="status"></div>
+ </section>
+
+ <!-- sealed + review -->
+ <section id="sealed" class="sealed hide" aria-live="polite">
+  <div class="lock metal" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#12002e" stroke-width="2.4"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div>
+  <div><p id="sealedText"></p><div class="who" id="who"></div></div>
+ </section>
+
+ <section id="form" class="card hide">
+  <h2 id="formH">Your take</h2>
+  <p class="sub" id="formSub"></p>
+  <div class="lab" id="rLab">Your rating</div>
+  <div class="rate"><input type="text" inputmode="decimal" id="rNum" placeholder="0 – 5" aria-labelledby="rLab" autocomplete="off"><span class="meter" aria-hidden="true"><i id="rFill"></i></span><label class="dnf"><input type="checkbox" id="rDnf"> Did not finish</label></div>
+  <p class="sub tight">Any number from 0 to 5, decimals welcome (3.75 is fine).</p>
+  <div class="lab">Explain your rating</div>
+  <div class="tabs" id="kTabs">
+   <button type="button" data-k="voice" aria-pressed="true">Voice note</button>
+   <button type="button" data-k="video" aria-pressed="false">Video</button>
+  </div>
+  <div data-p="voice">
+   <div class="rec">
+    <button type="button" class="recBtn" id="recBtn"><span class="dot"></span><span id="recLbl">Record</span></button>
+    <span id="recTime" class="recTime">0:00</span>
+   </div>
+   <label class="drop small"><input type="file" id="vFile" accept="audio/*"><b>or upload a voice memo</b></label>
+   <div class="prev" id="vPrev"></div>
+  </div>
+  <div data-p="video" class="hide">
+   <label class="drop"><input type="file" id="xFile" accept="video/*" capture="user"><b>Record or choose a video</b><span>Keep it to about a minute (50 MB max)</span></label>
+   <div class="prev" id="xPrev"></div>
+  </div>
+  <button class="go" id="send" type="button">Submit my take</button>
+  <div class="msg" id="sendMsg" role="status"></div>
+ </section>
+</main>
+
+<!-- results -->
+<section class="results wrap hide" id="results">
+ <div class="past" id="past" aria-label="Past books"></div>
+ <h2 id="resH">The verdict</h2>
+ <div class="avg" id="avg"></div>
+ <div class="dist" id="dist"></div>
+ <div class="rev" id="revs"></div>
+</section>
+
+<!-- host tools -->
+<section class="panel hide" id="hostP">
+ <div class="wrap">
+  <h2>Host tools</h2>
+  <p id="hostSub">You're hosting. Run the vote, then reveal the reviews after you meet.</p>
+
+  <div id="hEnd" class="hide">
+   <h3>Voting is open</h3>
+   <div class="lead" id="hLead"></div>
+   <div class="row"><button class="btnA" id="endVote" type="button">End voting and pick the winner</button><button class="btnC" id="cancelVote" type="button">Cancel this vote</button></div>
+   <div class="msg" id="endMsg" role="status"></div>
+  </div>
+
+  <div id="hReveal" class="hide">
+   <h3>Meeting and reveal</h3>
+   <div class="calrow"><div class="cal" id="hCal"></div><label class="fld">Time<select id="hTime"></select></label></div>
+   <div class="row"><button class="btnB" id="saveDate" type="button">Update meeting time</button><button class="btnA" id="reveal" type="button">Reveal reviews</button></div>
+   <div class="msg" id="revMsg" role="status"></div>
+  </div>
+
+  <div id="hPoll" class="hide">
+   <h3>Start a vote for the next book</h3>
+   <p>Add 2 to 4 books. Paste a Goodreads link or type a title, then tap Find to pull in the details.</p>
+   <div id="pBooks"></div>
+   <p style="margin-top:16px">Tap up to 4 dates, then set a time for each.</p>
+   <div class="cal" id="pCal"></div>
+   <div class="chips" id="pChips"></div>
+   <div class="row"><button class="btnA" id="startVote" type="button">Open voting</button></div>
+   <div class="msg" id="pollMsg" role="status"></div>
+  </div>
+ </div>
+</section>
+
+<!-- admin -->
+<section class="panel hide" id="adminP">
+ <div class="wrap">
+  <h2>Admin</h2>
+  <p>Share the invite link, approve requests, pick the host and choose other admins.</p>
+  <h3>Invite link</h3>
+  <div class="invite"><code id="inviteUrl"></code></div>
+  <div class="row"><button class="btnA" id="shareLink" type="button">Share link</button><button class="btnB" id="copyLink" type="button">Copy</button><button class="btnC" id="resetLink" type="button">Reset link</button></div>
+  <div class="msg" id="linkMsg" role="status"></div>
+  <h3>Next host</h3>
+  <label class="fld">Host<select id="hostSel"></select></label>
+  <div class="row"><button class="btnA" id="setHost" type="button">Make them host</button></div>
+  <div class="msg" id="hostMsg" role="status"></div>
+  <h3 id="reqH">Requests to join</h3>
+  <div class="list" id="reqs"></div>
+  <h3>Members</h3>
+  <div class="list" id="mems"></div>
+  <div class="msg" id="admMsg" role="status"></div>
+  <h3>Club name</h3>
+  <div class="gl"><input type="text" id="clubName" aria-label="Club name" maxlength="80" autocomplete="off"><button type="button" class="btnB" id="renameGo">Rename</button></div>
+  <div class="msg" id="renMsg" role="status"></div>
+ </div>
+</section>
+
+<footer class="foot hide" id="foot">
+ <div class="wrap"><span id="whoami"></span><span><button type="button" class="link" id="myClubs">My clubs</button><button type="button" class="link hide" id="leave">Leave club</button><button type="button" class="link" id="signOut">Sign out</button></span></div>
+</footer>
+
+<div class="install hide" id="install" role="dialog" aria-label="Add to Home Screen">
+ <p id="installText"></p>
+ <div class="row"><button type="button" class="btnA" id="installGo">Add it</button><button type="button" class="btnC" id="installNo">Not now</button></div>
+</div>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
