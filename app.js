@@ -140,7 +140,8 @@ async function loadInner() {
   $('whoami').textContent = `Signed in as ${me.name || session.user.email}`;
 
   // invite link waiting to be used
-  if (code) {
+  if (code && !joinInfo.club) { store.set('bc-join', null); joinInfo = null; $('status').textContent = "That invite link isn't valid anymore. Ask the club for a new one."; }
+  else if (code) {
     const mineThere = joinInfo.club && myClubs.find(c => c.id === joinInfo.club.id);
     if (mineThere) { store.set('bc-join', null); clubId = mineThere.id; store.set('bc-club', clubId); }
     else { hideAll(); show('foot', true); header(); show('join', true); renderJoin(true); $('status').textContent = ''; return; }
@@ -155,7 +156,7 @@ async function loadInner() {
 
   if (!mem || showClubs) {
     show('leave', false); hideAll(); show('foot', true); show('clubs', true); club = null; cur = null; poll = null; header(); renderClubs();
-    $('status').textContent = ''; return;
+    return;
   }
   show('clubs', false);
   if (mem.status !== 'approved') {
