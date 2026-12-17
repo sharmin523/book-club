@@ -62,7 +62,8 @@ input[type=text],input[type=email],input[type=password],input[type=search],selec
 .opt b{display:block}
 .opt small{display:block;color:var(--mute);font-size:14px}
 .opt .gr{color:var(--acc);font-weight:700}
-.opt .ds{margin-top:4px;line-height:1.45}
+.opt .ds{margin-top:4px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.opt .ds.open{display:block}
 .opt a{color:inherit;font-size:14px;font-weight:700}
 .opt:has(input:checked){background:var(--holo);color:#12002e;box-shadow:4px 4px 0 var(--shadow)}
 .opt:has(input:checked) small,.opt:has(input:checked) .n{color:#12002e}

@@ -317,7 +317,7 @@ begin
   if exists (select 1 from polls where club_id = c and open) then raise exception 'A vote is already open'; end if;
   insert into polls (club_id, host) values (c, coalesce((select host from clubs where id = c), auth.uid())) returning id into pid;
   insert into poll_books (poll_id, idx, title, author, description, rating, ratings_count, rating_source, link, cover_url)
-  select pid, (row_number() over (order by o) - 1)::int, left(b->>'title', 200), left(b->>'author', 200), left(b->>'description', 1200),
+  select pid, (row_number() over (order by o) - 1)::int, left(b->>'title', 200), left(b->>'author', 200), left(b->>'description', 3000),
          nullif(b->>'rating', '')::numeric, nullif(b->>'ratings_count', '')::int, left(b->>'rating_source', 40),
          left(b->>'link', 500), left(b->>'cover_url', 500)
   from jsonb_array_elements(p_books) with ordinality as t(b, o)

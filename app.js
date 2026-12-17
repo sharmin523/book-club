@@ -257,6 +257,7 @@ function renderVote() {
   $('vSend').textContent = mv ? 'Update my vote' : 'Save my vote';
 }
 $('vBooks').addEventListener('change', e => { myVote.book = +e.target.value; });
+$('vBooks').addEventListener('click', e => { const d = e.target.closest('.ds'); if (d) { e.preventDefault(); d.classList.toggle('open'); } });
 $('vDates').addEventListener('change', e => { const i = +e.target.value; e.target.checked ? myVote.dates.add(i) : myVote.dates.delete(i); });
 $('vSend').addEventListener('click', async () => {
   if (!poll) return;
@@ -427,7 +428,7 @@ $('hTime').innerHTML = tOpts('19:00');
 const hCal = makeCal($('hCal'), { multi: false, get: () => hostDay ? [hostDay] : [], set: s => { hostDay = s[0]; hostTouched = true; } });
 $('hTime').addEventListener('change', () => { hostTouched = true; });
 
-// ---------- book lookup (Open Library + Google Books) ----------
+// ---------- book lookup (Goodreads function + Open Library) ----------
 const pMeta = [{}, {}, {}, {}];
 $('pBooks').innerHTML = [0, 1, 2, 3].map(i => `<section class="prow"><b>Book ${i + 1}${i < 2 ? '' : ' (optional)'}</b>
 <span class="gl"><input type="search" id="pq${i}" placeholder="Goodreads link or title" aria-label="Goodreads link or title for book ${i + 1}" autocomplete="off"><button type="button" class="btnB" data-find="${i}">Find</button></span>

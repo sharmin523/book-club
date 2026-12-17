@@ -26,8 +26,26 @@ Deno.serve(async (req) => {
     const title = decode(ld?.name || meta("og:title"));
     if (!title) return json({ error: "Couldn't read that Goodreads page." }, 502);
     const authors = Array.isArray(ld?.author) ? ld.author.map((a: { name?: string }) => a?.name).filter(Boolean).join(", ") : ld?.author?.name || "";
-    let description = meta("og:description") || meta("description");
-    if (description.length > 600) description = description.slice(0, description.lastIndexOf(" ", 590)) + "…";
+    // Full blurb: first from the page's embedded data, then from the visible description block, then the short preview text.
+    const strip = (h: string) => decode(String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)));
+    let full = "";
+    const nd = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+    if (nd) {
+      try {
+        const st = JSON.parse(nd[1])?.props?.pageProps?.apolloState || {};
+        for (const [k, v] of Object.entries(st) as [string, Record<string, unknown>][]) {
+          if (!k.startsWith("Book:")) continue;
+          const d = v?.description || v?.['description({"stripped":true})'];
+          if (typeof d === "string" && d.length > full.length) full = d;
+        }
+      } catch { /* fall through */ }
+    }
+    if (!full) {
+      const dm = /data-testid="description"[\s\S]*?<span class="Formatted">([\s\S]*?)<\/span>/.exec(html);
+      if (dm) full = dm[1];
+    }
+    let description = full ? strip(full) : (meta("og:description") || meta("description"));
+    if (description.length > 2900) description = description.slice(0, description.lastIndexOf(" ", 2890)) + "…";
     const rating = ld?.aggregateRating?.ratingValue != null ? Number(ld.aggregateRating.ratingValue) : null;
     const count = ld?.aggregateRating?.ratingCount != null ? Number(ld.aggregateRating.ratingCount) : null;
     return json({ title, author: decode(authors), description, rating, ratings_count: count, rating_source: "Goodreads", cover_url: String(ld?.image || meta("og:image") || ""), link });
